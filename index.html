@@ -1,0 +1,686 @@
+<!DOCTYPE html> 
+<html lang="en">  
+<head>     
+    <meta charset="UTF-8">     
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">     
+    <title>m3u8 video downloader · batch mode</title> 
+    <link rel="icon" href="logo.png">    
+    <style>         
+        * {             
+            box-sizing: border-box;             
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;         
+        }         
+        body {             
+            background: #0b1729;             
+            display: flex;             
+            justify-content: center;             
+            align-items: center;             
+            min-height: 100vh;             
+            margin: 24px;         
+        }         
+        .card {             
+            max-width: 1000px;             
+            width: 100%;             
+            background: #1e293b;             
+            border-radius: 32px;             
+            padding: 30px;             
+            box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.7);             
+            border: 1px solid #334155;         
+        }         
+        h1 {             
+            color: #f1f5f9;             
+            font-weight: 500;             
+            font-size: 1.9rem;             
+            margin-top: 0;             
+            margin-bottom: 0.5rem;             
+            letter-spacing: -0.02em;             
+            display: flex;             
+            align-items: center;             
+            gap: 8px;         
+        }         
+        h1 small {             
+            font-size: 0.9rem;             
+            color: #94a3b8;             
+            font-weight: 400;             
+            margin-left: auto;         
+        }         
+        .sub {             
+            color: #94a3b8;             
+            margin-bottom: 28px;             
+            border-left: 3px solid #3b82f6;             
+            padding-left: 16px;         
+        }         
+        .input-group {             
+            margin-bottom: 24px;         
+        }         
+        label {             
+            display: block;             
+            margin-bottom: 8px;             
+            color: #cbd5e1;             
+            font-weight: 500;             
+            font-size: 0.9rem;             
+            text-transform: uppercase;             
+            letter-spacing: 0.5px;         
+        }         
+        .field {             
+            display: flex;             
+            flex-direction: column;             
+            gap: 12px;         
+        }         
+        input,         
+        button,         
+        select,         
+        textarea {             
+            border-radius: 40px;             
+            border: none;             
+            padding: 14px 20px;             
+            font-size: 1rem;             
+            outline: none;             
+            transition: 0.2s;         
+        }         
+        input,         
+        select,         
+        textarea {             
+            background: #0f172a;             
+            border: 1px solid #334155;             
+            color: #f8fafc;             
+            width: 100%;             
+            resize: vertical;         
+        }         
+        input:focus,         
+        select:focus,         
+        textarea:focus {             
+            border-color: #3b82f6;             
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);         
+        }         
+        input::placeholder,         
+        textarea::placeholder {             
+            color: #4b5563;         
+        }         
+        .primary-btn {             
+            background: #2563eb;             
+            color: white;             
+            font-weight: 600;             
+            cursor: pointer;             
+            border: none;             
+            padding: 16px 28px;             
+            font-size: 1.1rem;             
+            display: inline-flex;             
+            align-items: center;             
+            justify-content: center;             
+            gap: 10px;             
+            box-shadow: 0 8px 18px -6px #1e3a8a;         
+        }         
+        .primary-btn:hover:not(:disabled) {             
+            background: #3b82f6;             
+            transform: scale(1.01);         
+        }         
+        .primary-btn:disabled {             
+            background: #475569;             
+            box-shadow: none;             
+            cursor: not-allowed;             
+            opacity: 0.5;         
+        }         
+        .flex-row {             
+            display: flex;             
+            flex-wrap: wrap;             
+            gap: 16px;             
+            align-items: center;             
+            justify-content: space-between;         
+        }         
+        .progress-area {             
+            background: #0f172a;             
+            border-radius: 28px;             
+            padding: 24px;             
+            margin: 28px 0;             
+            border: 1px solid #2d3a4e;         
+        }         
+        .status {             
+            color: #a5f3fc;             
+            font-family: 'Monaco', 'Menlo', monospace;             
+            margin: 8px 0 16px;             
+            background: #164863;             
+            padding: 12px 20px;             
+            border-radius: 40px;             
+            font-size: 0.95rem;             
+            border-left: 4px solid #0ea5e9;         
+        }         
+        .batch-queue {             
+            background: #0b1120;             
+            border-radius: 24px;             
+            padding: 18px;             
+            max-height: 200px;             
+            overflow-y: auto;             
+            border: 1px solid #1e2c3a;             
+            margin-bottom: 16px;         
+        }         
+        .queue-item {             
+            display: flex;             
+            justify-content: space-between;             
+            align-items: center;             
+            padding: 10px 12px;             
+            background: #1e2d40;             
+            border-radius: 20px;             
+            margin-bottom: 8px;             
+            font-size: 0.9rem;             
+            color: #b9d3f0;         
+        }         
+        .queue-item.active {             
+            background: #1e4a3b;             
+            border: 1px solid #22c55e;         
+        }         
+        .queue-item.done {             
+            background: #1e4a3b;             
+            opacity: 0.7;         
+        }         
+        .queue-remove {             
+            background: #dc2626;             
+            color: white;             
+            border: none;             
+            border-radius: 50%;             
+            width: 24px;             
+            height: 24px;             
+            cursor: pointer;             
+            font-size: 0.8rem;             
+            display: flex;             
+            align-items: center;             
+            justify-content: center;         
+        }         
+        .video-progress {             
+            background: #2d3a4e;             
+            border-radius: 20px;             
+            padding: 16px;             
+            margin-top: 16px;         
+        }         
+        .progress-bar {             
+            background: #1e293b;             
+            height: 8px;             
+            border-radius: 4px;             
+            overflow: hidden;             
+            margin-top: 8px;         
+        }         
+        .progress-fill {             
+            height: 100%;             
+            background: linear-gradient(90deg, #22c55e, #4ade80);             
+            transition: width 0.3s ease;             
+            border-radius: 4px;         
+        }         
+        .current-video {             
+            background: #164863;             
+            padding: 16px 20px;             
+            border-radius: 24px;             
+            border-left: 4px solid #3b82f6;             
+            margin-bottom: 16px;         
+        }         
+        .stats-row {             
+            display: flex;             
+            gap: 24px;             
+            font-size: 0.95rem;             
+            color: #94a3b8;         
+        }         
+        .footer-note {             
+            color: #5f7a9c;             
+            text-align: center;             
+            margin-top: 22px;             
+            font-size: 0.8rem;             
+            border-top: 1px solid #253141;             
+            padding-top: 18px;         
+        }     
+    </style> 
+</head>  
+<body>     
+    <div class="card">         
+        <h1>             
+            ⬇️ m3u8 batch downloader             
+            <small>v3 · auto best quality</small>         
+        </h1>         
+        <div class="sub">add multiple URLs · auto best quality · auto merge & download</div>         
+        
+        <!-- link + title input -->         
+        <div class="input-group">             
+            <label>🏷️ link + title (auto split)</label>             
+            <input type="text" id="linkTitleInput" placeholder="https://.../playlist.m3u8-title=21.8 Getting All Student list">         
+        </div>         
+
+        <div class="input-group">             
+            <label>🎬 video name (optional)</label>             
+            <input type="text" id="titleInput" placeholder="leave empty for auto name">         
+        </div>          
+
+        <div class="input-group">             
+            <label>🔗 m3u8 URL</label>             
+            <input type="url" id="m3u8Input" placeholder="https://example.com/playlist.m3u8">         
+        </div>          
+
+        <div class="flex-row" style="margin-bottom: 12px;">             
+            <button class="primary-btn" id="addBtn">➕ add to queue</button>             
+            <button class="primary-btn" id="startBtn" disabled>▶ start batch</button>             
+            <span style="color:#a0b9da;" id="queueCount">0 videos</span>         
+        </div>          
+
+        <div id="batchQueue" class="batch-queue" style="display: none;">             
+            <div style="color:#94a3b8; font-size: 0.9rem; margin-bottom: 12px;">📋 Download queue:</div>         
+        </div>          
+
+        <div class="progress-area" id="progressArea" style="display: none;">             
+            <div class="current-video" id="currentVideoInfo">                 
+                <div style="color:#a5f3fc; font-weight: 600;">📹 Processing: <span id="currentVideoName">-</span></div>             
+            </div>             
+            <div class="status" id="statusMessage">⚡ ready to process queue</div>             
+            <div class="video-progress" id="videoProgress" style="display: none;">                 
+                <div style="color:#9ab3d1; font-weight:500;">                     
+                    📦 segments: <span id="downloadedCounter">0</span> / <span id="totalSegmentSpan">0</span>                 
+                </div>                 
+                <div class="progress-bar">                     
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>                 
+                </div>             
+            </div>             
+            <div class="stats-row">                 
+                <span>✅ completed: <span id="completedCount">0</span></span>                 
+                <span>📊 queue: <span id="remainingCount">0</span></span>                 
+                <span>⏱️ total: <span id="totalVideos">0</span></span>             
+            </div>         
+        </div>          
+
+        <div class="footer-note">             
+            🚀 auto-selects highest quality · auto-merges segments · downloads complete videos instantly         
+        </div>     
+    </div>      
+
+    <script>         
+        (function () {             
+            // DOM elements             
+            const titleInput = document.getElementById('titleInput');             
+            const m3u8Input = document.getElementById('m3u8Input');             
+            const linkTitleInput = document.getElementById('linkTitleInput');             
+            const addBtn = document.getElementById('addBtn');             
+            const startBtn = document.getElementById('startBtn');             
+            const statusEl = document.getElementById('statusMessage');             
+            const queueCount = document.getElementById('queueCount');             
+            const batchQueue = document.getElementById('batchQueue');             
+            const progressArea = document.getElementById('progressArea');             
+            const queueEl = document.getElementById('batchQueue');             
+            const currentVideoName = document.getElementById('currentVideoName');             
+            const completedCount = document.getElementById('completedCount');             
+            const remainingCount = document.getElementById('remainingCount');             
+            const totalVideos = document.getElementById('totalVideos');             
+            const downloadedCounter = document.getElementById('downloadedCounter');             
+            const totalSegmentSpan = document.getElementById('totalSegmentSpan');             
+            const videoProgress = document.getElementById('videoProgress');             
+            const progressFill = document.getElementById('progressFill');             
+
+            // state             
+            let downloadQueue = [];             
+            let currentIndex = 0;             
+            let isProcessing = false;             
+            let activeController = null;             
+            let completedCountValue = 0; // Track completed videos separately
+
+            // Helper function for fetch with timeout
+            async function fetchWithTimeout(url, options = {}, timeout = 30000) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), timeout);
+                
+                try {
+                    const response = await fetch(url, {
+                        ...options,
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+                    return response;
+                } catch (error) {
+                    clearTimeout(timeoutId);
+                    throw error;
+                }
+            }
+
+            // generate auto filename             
+            function generateFilename(url, index) {                 
+                try {                     
+                    const urlObj = new URL(url);                     
+                    let name = urlObj.pathname.split('/').pop().replace('.m3u8', '') || `video_${index + 1}`;                     
+                    return name.replace(/[^a-zA-Z0-9_-]/g, '_') + '.mp4';                 
+                } catch {                     
+                    return `video_${index + 1}.mp4`;                 
+                }             
+            }             
+
+            // ensure .mp4 extension
+            function ensureMp4(name) {                 
+                const n = (name || '').trim();                 
+                if (!n) return 'video.mp4';                 
+                return /\.mp4$/i.test(n) ? n : (n + '.mp4');             
+            }             
+
+            // add to queue             
+            function addToQueue() {                 
+                const url = m3u8Input.value.trim();                 
+                const customTitle = titleInput.value.trim();                  
+
+                if (!url) {                     
+                    statusEl.textContent = '❌ please enter m3u8 URL';                     
+                    return;                 
+                }                  
+
+                const filename = ensureMp4(customTitle || generateFilename(url, downloadQueue.length));                 
+                const queueItem = { url, filename, customTitle: !!customTitle };                  
+                downloadQueue.push(queueItem);                 
+                updateQueueUI();                 
+                m3u8Input.value = '';                 
+                titleInput.value = '';                 
+                statusEl.textContent = `➕ added "${filename}"`;             
+            }             
+
+            // update queue display             
+            function updateQueueUI() {                 
+                queueCount.textContent = `${downloadQueue.length} videos`;                 
+                startBtn.disabled = downloadQueue.length === 0;                  
+
+                if (downloadQueue.length === 0) {                     
+                    batchQueue.style.display = 'none';                     
+                    return;                 
+                }                  
+
+                batchQueue.style.display = 'block';                 
+                queueEl.innerHTML = '<div style="color:#94a3b8; font-size: 0.9rem; margin-bottom: 12px;">📋 Download queue:</div>';                  
+
+                downloadQueue.forEach((item, index) => {                     
+                    const div = document.createElement('div');                     
+                    div.className = 'queue-item';                     
+                    if (isProcessing && index === currentIndex) div.classList.add('active');                     
+                    if (isProcessing && index < currentIndex) div.classList.add('done');                      
+                    div.innerHTML = `                         
+                        <span>${index + 1}. ${item.filename}</span>                         
+                        <button class="queue-remove" onclick="window.queueScope.removeItem(${index})" ${isProcessing ? 'disabled' : ''}>×</button>                     
+                    `;                     
+                    queueEl.appendChild(div);                 
+                });             
+            }             
+
+            // remove queue item             
+            window.queueScope = {                 
+                removeItem: (index) => {                     
+                    downloadQueue.splice(index, 1);                     
+                    updateQueueUI();                     
+                    updateStats();                 
+                }             
+            };             
+
+            // get best quality from master playlist             
+            function getBestVariant(variants) {                 
+                return variants.reduce((best, current) => {                     
+                    const currentBw = parseInt(current.bandwidth) || 0;                     
+                    const bestBw = parseInt(best.bandwidth) || 0;                     
+                    return currentBw > bestBw ? current : best;                 
+                });             
+            }             
+
+            // parse master playlist             
+            function parseMasterPlaylist(content, baseUrl) {                 
+                const lines = content.split(/\r?\n/);                 
+                const variants = [];                  
+
+                for (let i = 0; i < lines.length; i++) {                     
+                    const line = lines[i].trim();                     
+                    if (line.startsWith('#EXT-X-STREAM-INF')) {                         
+                        const attrs = {};                         
+                        const attrStr = line.replace('#EXT-X-STREAM-INF:', '');                         
+                        attrStr.split(',').forEach(pair => {                             
+                            const [key, value] = pair.split('=');                             
+                            if (key && value) attrs[key.trim()] = value.trim().replace(/"/g, '');                         
+                        });                          
+
+                        if (i + 1 < lines.length) {                             
+                            let urlLine = lines[i + 1].trim();                             
+                            if (urlLine && !urlLine.startsWith('#')) {                                 
+                                try {                                     
+                                    variants.push({                                         
+                                        url: new URL(urlLine, baseUrl).href,                                         
+                                        bandwidth: attrs.BANDWIDTH || '0',                                         
+                                        resolution: attrs.RESOLUTION || 'unknown'                                     
+                                    });                                 
+                                } catch (e) { }                             
+                            }                         
+                        }                     
+                    }                 
+                }                 
+                return variants;             
+            }             
+
+            // parse segments             
+            function parseSegmentPlaylist(manifestUrl, manifestText) {                 
+                const lines = manifestText.split(/\r?\n/);                 
+                const segmentUrls = [];                  
+
+                for (let i = 0; i < lines.length; i++) {                     
+                    const line = lines[i].trim();                     
+                    if (line && !line.startsWith('#')) {                         
+                        try {                             
+                            const fullUrl = new URL(line, manifestUrl).href;                             
+                            if (fullUrl.match(/\.(ts|m4s|mp4|m4v)$/i)) {                                 
+                                segmentUrls.push(fullUrl);                             
+                            }                         
+                        } catch (e) { }                     
+                    }                 
+                }                  
+                return segmentUrls.length > 0 ? segmentUrls : [];             
+            }             
+
+            // download single video             
+            async function downloadVideo(item, index) {                 
+                activeController = new AbortController();                 
+                currentVideoName.textContent = item.filename;                 
+                videoProgress.style.display = 'block';                  
+                
+                try {                     
+                    statusEl.textContent = `📥 fetching manifest for ${item.filename}...`;                     
+                    
+                    // fetch manifest with timeout                     
+                    const manifestText = await fetchWithTimeout(item.url, {                         
+                        signal: activeController.signal                     
+                    }, 30000).then(r => {                         
+                        if (!r.ok) throw new Error(`HTTP ${r.status}`);                         
+                        return r.text();                     
+                    });                      
+
+                    let playlistUrl = item.url;                     
+                    let playlistText = manifestText;                      
+
+                    // handle master playlist - auto select best quality                     
+                    if (manifestText.includes('#EXT-X-STREAM-INF')) {                         
+                        const variants = parseMasterPlaylist(manifestText, item.url);                         
+                        if (variants.length > 0) {                             
+                            const bestVariant = getBestVariant(variants);                             
+                            statusEl.textContent = `🎯 using best quality: ${bestVariant.resolution} for ${item.filename}`;                             
+                            playlistText = await fetchWithTimeout(bestVariant.url, {                                 
+                                signal: activeController.signal                             
+                            }, 30000).then(r => r.text());                             
+                            playlistUrl = bestVariant.url;                         
+                        }                     
+                    }                      
+
+                    // parse and download segments                     
+                    const segUrls = parseSegmentPlaylist(playlistUrl, playlistText);                     
+                    if (segUrls.length === 0) throw new Error('No segments found');                      
+
+                    const totalSegments = segUrls.length;                     
+                    totalSegmentSpan.textContent = totalSegments;                     
+                    downloadedCounter.textContent = '0';                     
+                    progressFill.style.width = '0%';                      
+
+                    const segmentBlobs = [];                     
+                    let failedSegments = 0;                      
+
+                    for (let i = 0; i < segUrls.length; i++) {                         
+                        if (activeController.signal.aborted) throw new Error('cancelled');                          
+                        
+                        // retry logic for failed segments                         
+                        let blob = null;                         
+                        let retries = 3;                         
+                        while (retries > 0 && !blob) {                             
+                            try {                                 
+                                statusEl.textContent = `📦 downloading segment ${i + 1}/${totalSegments} (${Math.round((i/totalSegments)*100)}%)`;                                 
+                                blob = await fetchWithTimeout(segUrls[i], {                                     
+                                    signal: activeController.signal                                 
+                                }, 10000) // 10 second timeout per segment                                 
+                                    .then(r => {                                         
+                                        if (!r.ok) throw new Error(`HTTP ${r.status}`);                                         
+                                        return r.blob();                                     
+                                    });                             
+                            } catch (err) {                                 
+                                retries--;                                 
+                                if (retries === 0) {                                     
+                                    failedSegments++;                                     
+                                    console.warn(`Failed to download segment ${i + 1} after 3 retries`);                                     
+                                    // Use empty blob as placeholder                                     
+                                    blob = new Blob([], { type: 'video/mp4' });                                 
+                                } else {                                     
+                                    // exponential backoff                                     
+                                    await new Promise(r => setTimeout(r, 1000 * (4 - retries)));                                 
+                                }                             
+                            }                         
+                        }                          
+                        
+                        segmentBlobs[i] = blob;                         
+                        downloadedCounter.textContent = i + 1;                         
+                        progressFill.style.width = `${((i + 1) / totalSegments) * 100}%`;                          
+                        
+                        // adaptive delay to prevent overwhelming server                         
+                        if (i % 10 === 0) {                             
+                            await new Promise(r => setTimeout(r, 50));                         
+                        }                     
+                    }                      
+
+                    if (failedSegments > 0) {                         
+                        statusEl.innerHTML = `⚠️ <strong>${item.filename}</strong>: ${failedSegments} segments failed, but continuing...`;                     
+                    }                      
+
+                    // auto merge & download                     
+                    const combinedBlob = new Blob(segmentBlobs, { type: 'video/mp4' });                     
+                    const url = URL.createObjectURL(combinedBlob);                     
+                    const a = document.createElement('a');                     
+                    a.href = url;                     
+                    a.download = item.filename;                     
+                    document.body.appendChild(a);                     
+                    a.click();                     
+                    document.body.removeChild(a);                     
+                    URL.revokeObjectURL(url);                      
+
+                    statusEl.innerHTML = `✅ <strong>${item.filename}</strong> downloaded!${failedSegments > 0 ? ` (${failedSegments} segments skipped)` : ''}`;                     
+                    return true;                  
+
+                } catch (error) {                     
+                    if (error.name !== 'AbortError') {                         
+                        statusEl.innerHTML = `❌ <strong>${item.filename}</strong>: ${error.message}`;                         
+                        console.error('Download error:', error);                     
+                    }                     
+                    return false;                 
+                }             
+            }             
+
+            // update stats             
+            function updateStats() {                 
+                remainingCount.textContent = downloadQueue.length;                 
+                totalVideos.textContent = completedCountValue + downloadQueue.length;             
+            }             
+
+            // main batch process             
+            async function startBatch() {                 
+                if (isProcessing) {                     
+                    activeController?.abort();                     
+                    return;                 
+                }                  
+
+                isProcessing = true;                 
+                progressArea.style.display = 'block';                 
+                startBtn.innerHTML = '⏹️ stop batch';                 
+                statusEl.textContent = '🚀 starting batch download...';                  
+                
+                while (downloadQueue.length > 0) {                      
+                    updateQueueUI();                     
+                    updateStats();                      
+
+                    const currentItem = downloadQueue[0]; // always take first item                     
+                    const success = await downloadVideo(currentItem, 0);                      
+
+                    if (!success || activeController?.signal.aborted) break;                      
+
+                    // remove completed item from queue                     
+                    downloadQueue.shift();                      
+                    completedCountValue++;                     
+                    completedCount.textContent = completedCountValue;                      
+
+                    updateQueueUI();                     
+                    updateStats();                      
+
+                    // small delay between videos                     
+                    await new Promise(r => setTimeout(r, 500));                 
+                }                  
+
+                // cleanup                 
+                isProcessing = false;                 
+                startBtn.innerHTML = '▶ start batch';                  
+                
+                if (downloadQueue.length === 0) {                     
+                    statusEl.textContent = '✅ batch complete! all videos downloaded';                 
+                } else {                     
+                    statusEl.textContent = '⏹️ batch stopped';                 
+                }                  
+
+                updateQueueUI();             
+            }              
+
+            // event listeners             
+            addBtn.addEventListener('click', addToQueue);             
+            
+            m3u8Input.addEventListener('keypress', (e) => {                 
+                if (e.key === 'Enter') addToQueue();             
+            });              
+            
+            // linkTitleInput enter handler
+            linkTitleInput.addEventListener('keydown', (e) => {                 
+                if (e.key === 'Enter') {                     
+                    const value = linkTitleInput.value.trim();                     
+                    if (value) {                         
+                        const [urlPart, titlePart] = value.split('-title=').map(s => s.trim());                         
+                        m3u8Input.value = urlPart || '';                         
+                        titleInput.value = titlePart || '';                         
+                        linkTitleInput.value = '';                         
+                        addToQueue();                     
+                    }                 
+                }             
+            });              
+            
+            startBtn.addEventListener('click', startBatch);              
+
+            // drag & drop support             
+            document.addEventListener('dragover', e => {                 
+                e.preventDefault();                 
+                e.currentTarget.style.background = '#2563eb20';             
+            });              
+
+            document.addEventListener('dragleave', e => {                 
+                e.currentTarget.style.background = '';             
+            });              
+
+            document.addEventListener('drop', e => {                 
+                e.preventDefault();                 
+                e.currentTarget.style.background = '';                 
+                const urls = Array.from(e.dataTransfer.files)                     
+                    .filter(f => f.name.endsWith('.m3u8') || f.type.includes('m3u8'))                     
+                    .map(f => URL.createObjectURL(f));                  
+                
+                urls.forEach(url => {                     
+                    downloadQueue.push({ url, filename: generateFilename(url, downloadQueue.length) });                 
+                });                 
+                updateQueueUI();             
+            });             
+
+            // Initialize stats
+            completedCount.textContent = '0';
+            remainingCount.textContent = '0';
+            totalVideos.textContent = '0';
+        })();     
+    </script> 
+</body>  
+</html>

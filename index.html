@@ -1,686 +1,1074 @@
-<!DOCTYPE html> 
-<html lang="en">  
-<head>     
-    <meta charset="UTF-8">     
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">     
-    <title>m3u8 video downloader · batch mode</title> 
-    <link rel="icon" href="logo.png">    
-    <style>         
-        * {             
-            box-sizing: border-box;             
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;         
-        }         
-        body {             
-            background: #0b1729;             
-            display: flex;             
-            justify-content: center;             
-            align-items: center;             
-            min-height: 100vh;             
-            margin: 24px;         
-        }         
-        .card {             
-            max-width: 1000px;             
-            width: 100%;             
-            background: #1e293b;             
-            border-radius: 32px;             
-            padding: 30px;             
-            box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.7);             
-            border: 1px solid #334155;         
-        }         
-        h1 {             
-            color: #f1f5f9;             
-            font-weight: 500;             
-            font-size: 1.9rem;             
-            margin-top: 0;             
-            margin-bottom: 0.5rem;             
-            letter-spacing: -0.02em;             
-            display: flex;             
-            align-items: center;             
-            gap: 8px;         
-        }         
-        h1 small {             
-            font-size: 0.9rem;             
-            color: #94a3b8;             
-            font-weight: 400;             
-            margin-left: auto;         
-        }         
-        .sub {             
-            color: #94a3b8;             
-            margin-bottom: 28px;             
-            border-left: 3px solid #3b82f6;             
-            padding-left: 16px;         
-        }         
-        .input-group {             
-            margin-bottom: 24px;         
-        }         
-        label {             
-            display: block;             
-            margin-bottom: 8px;             
-            color: #cbd5e1;             
-            font-weight: 500;             
-            font-size: 0.9rem;             
-            text-transform: uppercase;             
-            letter-spacing: 0.5px;         
-        }         
-        .field {             
-            display: flex;             
-            flex-direction: column;             
-            gap: 12px;         
-        }         
-        input,         
-        button,         
-        select,         
-        textarea {             
-            border-radius: 40px;             
-            border: none;             
-            padding: 14px 20px;             
-            font-size: 1rem;             
-            outline: none;             
-            transition: 0.2s;         
-        }         
-        input,         
-        select,         
-        textarea {             
-            background: #0f172a;             
-            border: 1px solid #334155;             
-            color: #f8fafc;             
-            width: 100%;             
-            resize: vertical;         
-        }         
-        input:focus,         
-        select:focus,         
-        textarea:focus {             
-            border-color: #3b82f6;             
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);         
-        }         
-        input::placeholder,         
-        textarea::placeholder {             
-            color: #4b5563;         
-        }         
-        .primary-btn {             
-            background: #2563eb;             
-            color: white;             
-            font-weight: 600;             
-            cursor: pointer;             
-            border: none;             
-            padding: 16px 28px;             
-            font-size: 1.1rem;             
-            display: inline-flex;             
-            align-items: center;             
-            justify-content: center;             
-            gap: 10px;             
-            box-shadow: 0 8px 18px -6px #1e3a8a;         
-        }         
-        .primary-btn:hover:not(:disabled) {             
-            background: #3b82f6;             
-            transform: scale(1.01);         
-        }         
-        .primary-btn:disabled {             
-            background: #475569;             
-            box-shadow: none;             
-            cursor: not-allowed;             
-            opacity: 0.5;         
-        }         
-        .flex-row {             
-            display: flex;             
-            flex-wrap: wrap;             
-            gap: 16px;             
-            align-items: center;             
-            justify-content: space-between;         
-        }         
-        .progress-area {             
-            background: #0f172a;             
-            border-radius: 28px;             
-            padding: 24px;             
-            margin: 28px 0;             
-            border: 1px solid #2d3a4e;         
-        }         
-        .status {             
-            color: #a5f3fc;             
-            font-family: 'Monaco', 'Menlo', monospace;             
-            margin: 8px 0 16px;             
-            background: #164863;             
-            padding: 12px 20px;             
-            border-radius: 40px;             
-            font-size: 0.95rem;             
-            border-left: 4px solid #0ea5e9;         
-        }         
-        .batch-queue {             
-            background: #0b1120;             
-            border-radius: 24px;             
-            padding: 18px;             
-            max-height: 200px;             
-            overflow-y: auto;             
-            border: 1px solid #1e2c3a;             
-            margin-bottom: 16px;         
-        }         
-        .queue-item {             
-            display: flex;             
-            justify-content: space-between;             
-            align-items: center;             
-            padding: 10px 12px;             
-            background: #1e2d40;             
-            border-radius: 20px;             
-            margin-bottom: 8px;             
-            font-size: 0.9rem;             
-            color: #b9d3f0;         
-        }         
-        .queue-item.active {             
-            background: #1e4a3b;             
-            border: 1px solid #22c55e;         
-        }         
-        .queue-item.done {             
-            background: #1e4a3b;             
-            opacity: 0.7;         
-        }         
-        .queue-remove {             
-            background: #dc2626;             
-            color: white;             
-            border: none;             
-            border-radius: 50%;             
-            width: 24px;             
-            height: 24px;             
-            cursor: pointer;             
-            font-size: 0.8rem;             
-            display: flex;             
-            align-items: center;             
-            justify-content: center;         
-        }         
-        .video-progress {             
-            background: #2d3a4e;             
-            border-radius: 20px;             
-            padding: 16px;             
-            margin-top: 16px;         
-        }         
-        .progress-bar {             
-            background: #1e293b;             
-            height: 8px;             
-            border-radius: 4px;             
-            overflow: hidden;             
-            margin-top: 8px;         
-        }         
-        .progress-fill {             
-            height: 100%;             
-            background: linear-gradient(90deg, #22c55e, #4ade80);             
-            transition: width 0.3s ease;             
-            border-radius: 4px;         
-        }         
-        .current-video {             
-            background: #164863;             
-            padding: 16px 20px;             
-            border-radius: 24px;             
-            border-left: 4px solid #3b82f6;             
-            margin-bottom: 16px;         
-        }         
-        .stats-row {             
-            display: flex;             
-            gap: 24px;             
-            font-size: 0.95rem;             
-            color: #94a3b8;         
-        }         
-        .footer-note {             
-            color: #5f7a9c;             
-            text-align: center;             
-            margin-top: 22px;             
-            font-size: 0.8rem;             
-            border-top: 1px solid #253141;             
-            padding-top: 18px;         
-        }     
-    </style> 
-</head>  
-<body>     
-    <div class="card">         
-        <h1>             
-            ⬇️ m3u8 batch downloader             
-            <small>v3 · auto best quality</small>         
-        </h1>         
-        <div class="sub">add multiple URLs · auto best quality · auto merge & download</div>         
-        
-        <!-- link + title input -->         
-        <div class="input-group">             
-            <label>🏷️ link + title (auto split)</label>             
-            <input type="text" id="linkTitleInput" placeholder="https://.../playlist.m3u8-title=21.8 Getting All Student list">         
-        </div>         
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>m3u8 Batch Downloader</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;600;700&display=swap');
 
-        <div class="input-group">             
-            <label>🎬 video name (optional)</label>             
-            <input type="text" id="titleInput" placeholder="leave empty for auto name">         
-        </div>          
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-        <div class="input-group">             
-            <label>🔗 m3u8 URL</label>             
-            <input type="url" id="m3u8Input" placeholder="https://example.com/playlist.m3u8">         
-        </div>          
+    :root {
+      --bg: #080c14;
+      --surface: #0f1623;
+      --card: #141d2e;
+      --border: #1e2d45;
+      --border2: #253550;
+      --accent: #00d4ff;
+      --accent2: #0099cc;
+      --green: #00e87a;
+      --orange: #ff8c00;
+      --red: #ff4444;
+      --text: #e2eaf5;
+      --muted: #6b849e;
+      --dim: #3a5070;
+    }
 
-        <div class="flex-row" style="margin-bottom: 12px;">             
-            <button class="primary-btn" id="addBtn">➕ add to queue</button>             
-            <button class="primary-btn" id="startBtn" disabled>▶ start batch</button>             
-            <span style="color:#a0b9da;" id="queueCount">0 videos</span>         
-        </div>          
+    body {
+      background: var(--bg);
+      font-family: 'Syne', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 32px 16px;
+    }
 
-        <div id="batchQueue" class="batch-queue" style="display: none;">             
-            <div style="color:#94a3b8; font-size: 0.9rem; margin-bottom: 12px;">📋 Download queue:</div>         
-        </div>          
+    /* subtle grid bg */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
 
-        <div class="progress-area" id="progressArea" style="display: none;">             
-            <div class="current-video" id="currentVideoInfo">                 
-                <div style="color:#a5f3fc; font-weight: 600;">📹 Processing: <span id="currentVideoName">-</span></div>             
-            </div>             
-            <div class="status" id="statusMessage">⚡ ready to process queue</div>             
-            <div class="video-progress" id="videoProgress" style="display: none;">                 
-                <div style="color:#9ab3d1; font-weight:500;">                     
-                    📦 segments: <span id="downloadedCounter">0</span> / <span id="totalSegmentSpan">0</span>                 
-                </div>                 
-                <div class="progress-bar">                     
-                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>                 
-                </div>             
-            </div>             
-            <div class="stats-row">                 
-                <span>✅ completed: <span id="completedCount">0</span></span>                 
-                <span>📊 queue: <span id="remainingCount">0</span></span>                 
-                <span>⏱️ total: <span id="totalVideos">0</span></span>             
-            </div>         
-        </div>          
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 860px;
+    }
 
-        <div class="footer-note">             
-            🚀 auto-selects highest quality · auto-merges segments · downloads complete videos instantly         
-        </div>     
-    </div>      
+    /* Header */
+    .header {
+      margin-bottom: 28px;
+      border-left: 3px solid var(--accent);
+      padding-left: 16px;
+    }
+    .header h1 {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+    .header h1 span { color: var(--accent); }
+    .header p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
 
-    <script>         
-        (function () {             
-            // DOM elements             
-            const titleInput = document.getElementById('titleInput');             
-            const m3u8Input = document.getElementById('m3u8Input');             
-            const linkTitleInput = document.getElementById('linkTitleInput');             
-            const addBtn = document.getElementById('addBtn');             
-            const startBtn = document.getElementById('startBtn');             
-            const statusEl = document.getElementById('statusMessage');             
-            const queueCount = document.getElementById('queueCount');             
-            const batchQueue = document.getElementById('batchQueue');             
-            const progressArea = document.getElementById('progressArea');             
-            const queueEl = document.getElementById('batchQueue');             
-            const currentVideoName = document.getElementById('currentVideoName');             
-            const completedCount = document.getElementById('completedCount');             
-            const remainingCount = document.getElementById('remainingCount');             
-            const totalVideos = document.getElementById('totalVideos');             
-            const downloadedCounter = document.getElementById('downloadedCounter');             
-            const totalSegmentSpan = document.getElementById('totalSegmentSpan');             
-            const videoProgress = document.getElementById('videoProgress');             
-            const progressFill = document.getElementById('progressFill');             
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
 
-            // state             
-            let downloadQueue = [];             
-            let currentIndex = 0;             
-            let isProcessing = false;             
-            let activeController = null;             
-            let completedCountValue = 0; // Track completed videos separately
+    /* Inputs */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .input-row:last-child { margin-bottom: 0; }
 
-            // Helper function for fetch with timeout
-            async function fetchWithTimeout(url, options = {}, timeout = 30000) {
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), timeout);
-                
-                try {
-                    const response = await fetch(url, {
-                        ...options,
-                        signal: controller.signal
-                    });
-                    clearTimeout(timeoutId);
-                    return response;
-                } catch (error) {
-                    clearTimeout(timeoutId);
-                    throw error;
-                }
-            }
+    input[type="text"], input[type="url"] {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 11px 16px;
+      color: var(--text);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.12);
+    }
+    input::placeholder { color: var(--dim); }
 
-            // generate auto filename             
-            function generateFilename(url, index) {                 
-                try {                     
-                    const urlObj = new URL(url);                     
-                    let name = urlObj.pathname.split('/').pop().replace('.m3u8', '') || `video_${index + 1}`;                     
-                    return name.replace(/[^a-zA-Z0-9_-]/g, '_') + '.mp4';                 
-                } catch {                     
-                    return `video_${index + 1}.mp4`;                 
-                }             
-            }             
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 11px 20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .btn-add {
+      background: rgba(0,212,255,0.12);
+      color: var(--accent);
+      border: 1px solid rgba(0,212,255,0.3);
+    }
+    .btn-add:hover { background: rgba(0,212,255,0.22); }
 
-            // ensure .mp4 extension
-            function ensureMp4(name) {                 
-                const n = (name || '').trim();                 
-                if (!n) return 'video.mp4';                 
-                return /\.mp4$/i.test(n) ? n : (n + '.mp4');             
-            }             
+    .btn-start {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+    }
+    .btn-start:hover:not(:disabled) { background: #22e0ff; transform: translateY(-1px); }
+    .btn-start:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
 
-            // add to queue             
-            function addToQueue() {                 
-                const url = m3u8Input.value.trim();                 
-                const customTitle = titleInput.value.trim();                  
+    .btn-stop {
+      background: rgba(255,68,68,0.15);
+      color: var(--red);
+      border: 1px solid rgba(255,68,68,0.3);
+    }
+    .btn-stop:hover { background: rgba(255,68,68,0.25); }
 
-                if (!url) {                     
-                    statusEl.textContent = '❌ please enter m3u8 URL';                     
-                    return;                 
-                }                  
+    .btn-zip {
+      background: rgba(0,232,122,0.12);
+      color: var(--green);
+      border: 1px solid rgba(0,232,122,0.3);
+    }
+    .btn-zip:hover:not(:disabled) { background: rgba(0,232,122,0.22); }
+    .btn-zip:disabled { opacity: 0.35; cursor: not-allowed; }
 
-                const filename = ensureMp4(customTitle || generateFilename(url, downloadQueue.length));                 
-                const queueItem = { url, filename, customTitle: !!customTitle };                  
-                downloadQueue.push(queueItem);                 
-                updateQueueUI();                 
-                m3u8Input.value = '';                 
-                titleInput.value = '';                 
-                statusEl.textContent = `➕ added "${filename}"`;             
-            }             
+    .btn-sm {
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
 
-            // update queue display             
-            function updateQueueUI() {                 
-                queueCount.textContent = `${downloadQueue.length} videos`;                 
-                startBtn.disabled = downloadQueue.length === 0;                  
+    /* Mode toggle */
+    .mode-toggle {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-btn.active {
+      background: var(--card);
+      color: var(--accent);
+      border: 1px solid var(--border2);
+    }
 
-                if (downloadQueue.length === 0) {                     
-                    batchQueue.style.display = 'none';                     
-                    return;                 
-                }                  
+    /* Batch textarea */
+    textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82rem;
+      outline: none;
+      resize: vertical;
+      min-height: 120px;
+      line-height: 1.6;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,0.12); }
+    textarea::placeholder { color: var(--dim); }
 
-                batchQueue.style.display = 'block';                 
-                queueEl.innerHTML = '<div style="color:#94a3b8; font-size: 0.9rem; margin-bottom: 12px;">📋 Download queue:</div>';                  
+    /* Queue */
+    .queue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .queue-list {
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .queue-list::-webkit-scrollbar { width: 4px; }
+    .queue-list::-webkit-scrollbar-track { background: var(--surface); }
+    .queue-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
 
-                downloadQueue.forEach((item, index) => {                     
-                    const div = document.createElement('div');                     
-                    div.className = 'queue-item';                     
-                    if (isProcessing && index === currentIndex) div.classList.add('active');                     
-                    if (isProcessing && index < currentIndex) div.classList.add('done');                      
-                    div.innerHTML = `                         
-                        <span>${index + 1}. ${item.filename}</span>                         
-                        <button class="queue-remove" onclick="window.queueScope.removeItem(${index})" ${isProcessing ? 'disabled' : ''}>×</button>                     
-                    `;                     
-                    queueEl.appendChild(div);                 
-                });             
-            }             
+    .queue-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .queue-item.status-pending { border-color: var(--border); }
+    .queue-item.status-active { border-color: var(--accent); background: rgba(0,212,255,0.05); }
+    .queue-item.status-done { border-color: rgba(0,232,122,0.4); background: rgba(0,232,122,0.04); opacity: 0.75; }
+    .queue-item.status-error { border-color: rgba(255,68,68,0.4); background: rgba(255,68,68,0.04); }
+    .queue-item.status-ready { border-color: rgba(0,232,122,0.5); background: rgba(0,232,122,0.07); }
 
-            // remove queue item             
-            window.queueScope = {                 
-                removeItem: (index) => {                     
-                    downloadQueue.splice(index, 1);                     
-                    updateQueueUI();                     
-                    updateStats();                 
-                }             
-            };             
+    .item-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      min-width: 22px;
+    }
+    .item-name {
+      flex: 1;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .item-badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-pending { background: rgba(107,132,158,0.15); color: var(--muted); }
+    .badge-active { background: rgba(0,212,255,0.15); color: var(--accent); }
+    .badge-done { background: rgba(0,232,122,0.15); color: var(--green); }
+    .badge-error { background: rgba(255,68,68,0.15); color: var(--red); }
+    .badge-ready { background: rgba(0,232,122,0.2); color: var(--green); }
 
-            // get best quality from master playlist             
-            function getBestVariant(variants) {                 
-                return variants.reduce((best, current) => {                     
-                    const currentBw = parseInt(current.bandwidth) || 0;                     
-                    const bestBw = parseInt(best.bandwidth) || 0;                     
-                    return currentBw > bestBw ? current : best;                 
-                });             
-            }             
+    .item-progress {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      min-width: 50px;
+      text-align: right;
+    }
 
-            // parse master playlist             
-            function parseMasterPlaylist(content, baseUrl) {                 
-                const lines = content.split(/\r?\n/);                 
-                const variants = [];                  
+    /* Progress bar inside queue item */
+    .item-bar-wrap {
+      width: 100%;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .item-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #00e8d4);
+      border-radius: 2px;
+      transition: width 0.3s;
+    }
 
-                for (let i = 0; i < lines.length; i++) {                     
-                    const line = lines[i].trim();                     
-                    if (line.startsWith('#EXT-X-STREAM-INF')) {                         
-                        const attrs = {};                         
-                        const attrStr = line.replace('#EXT-X-STREAM-INF:', '');                         
-                        attrStr.split(',').forEach(pair => {                             
-                            const [key, value] = pair.split('=');                             
-                            if (key && value) attrs[key.trim()] = value.trim().replace(/"/g, '');                         
-                        });                          
+    /* Status bar */
+    .status-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+      border-left: 3px solid var(--accent);
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-bar.error { color: var(--red); border-left-color: var(--red); }
+    .status-bar.success { color: var(--green); border-left-color: var(--green); }
+    .status-bar.warn { color: var(--orange); border-left-color: var(--orange); }
 
-                        if (i + 1 < lines.length) {                             
-                            let urlLine = lines[i + 1].trim();                             
-                            if (urlLine && !urlLine.startsWith('#')) {                                 
-                                try {                                     
-                                    variants.push({                                         
-                                        url: new URL(urlLine, baseUrl).href,                                         
-                                        bandwidth: attrs.BANDWIDTH || '0',                                         
-                                        resolution: attrs.RESOLUTION || 'unknown'                                     
-                                    });                                 
-                                } catch (e) { }                             
-                            }                         
-                        }                     
-                    }                 
-                }                 
-                return variants;             
-            }             
+    /* Stats */
+    .stats {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 1.1rem; font-weight: 700; font-family: 'IBM Plex Mono', monospace; color: var(--text); }
 
-            // parse segments             
-            function parseSegmentPlaylist(manifestUrl, manifestText) {                 
-                const lines = manifestText.split(/\r?\n/);                 
-                const segmentUrls = [];                  
+    /* Action row */
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
 
-                for (let i = 0; i < lines.length; i++) {                     
-                    const line = lines[i].trim();                     
-                    if (line && !line.startsWith('#')) {                         
-                        try {                             
-                            const fullUrl = new URL(line, manifestUrl).href;                             
-                            if (fullUrl.match(/\.(ts|m4s|mp4|m4v)$/i)) {                                 
-                                segmentUrls.push(fullUrl);                             
-                            }                         
-                        } catch (e) { }                     
-                    }                 
-                }                  
-                return segmentUrls.length > 0 ? segmentUrls : [];             
-            }             
+    /* Download panel — appears when items are ready */
+    .download-panel {
+      background: rgba(0,232,122,0.06);
+      border: 1px solid rgba(0,232,122,0.25);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-top: 12px;
+    }
+    .download-panel h3 {
+      font-size: 0.85rem;
+      color: var(--green);
+      margin-bottom: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .dl-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .dl-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .dl-name {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
 
-            // download single video             
-            async function downloadVideo(item, index) {                 
-                activeController = new AbortController();                 
-                currentVideoName.textContent = item.filename;                 
-                videoProgress.style.display = 'block';                  
-                
-                try {                     
-                    statusEl.textContent = `📥 fetching manifest for ${item.filename}...`;                     
-                    
-                    // fetch manifest with timeout                     
-                    const manifestText = await fetchWithTimeout(item.url, {                         
-                        signal: activeController.signal                     
-                    }, 30000).then(r => {                         
-                        if (!r.ok) throw new Error(`HTTP ${r.status}`);                         
-                        return r.text();                     
-                    });                      
+    /* Note box */
+    .note {
+      background: rgba(255,140,0,0.08);
+      border: 1px solid rgba(255,140,0,0.2);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      color: var(--orange);
+      margin-bottom: 14px;
+      font-family: 'IBM Plex Mono', monospace;
+      line-height: 1.5;
+    }
 
-                    let playlistUrl = item.url;                     
-                    let playlistText = manifestText;                      
+    .hidden { display: none !important; }
 
-                    // handle master playlist - auto select best quality                     
-                    if (manifestText.includes('#EXT-X-STREAM-INF')) {                         
-                        const variants = parseMasterPlaylist(manifestText, item.url);                         
-                        if (variants.length > 0) {                             
-                            const bestVariant = getBestVariant(variants);                             
-                            statusEl.textContent = `🎯 using best quality: ${bestVariant.resolution} for ${item.filename}`;                             
-                            playlistText = await fetchWithTimeout(bestVariant.url, {                                 
-                                signal: activeController.signal                             
-                            }, 30000).then(r => r.text());                             
-                            playlistUrl = bestVariant.url;                         
-                        }                     
-                    }                      
+    .footer { text-align: center; color: var(--dim); font-size: 0.75rem; margin-top: 20px; font-family: 'IBM Plex Mono', monospace; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="header">
+    <h1>m3u8 <span>Batch</span> Downloader</h1>
+    <p>v5 · parallel segments · auto best quality · zip bundle · no popup issues</p>
+  </div>
 
-                    // parse and download segments                     
-                    const segUrls = parseSegmentPlaylist(playlistUrl, playlistText);                     
-                    if (segUrls.length === 0) throw new Error('No segments found');                      
+  <!-- Input card -->
+  <div class="card">
+    <div class="card-title">Add Videos</div>
 
-                    const totalSegments = segUrls.length;                     
-                    totalSegmentSpan.textContent = totalSegments;                     
-                    downloadedCounter.textContent = '0';                     
-                    progressFill.style.width = '0%';                      
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeOne">Single / combo input</button>
+      <button class="mode-btn" id="modeBulk">Bulk paste (multiple lines)</button>
+    </div>
 
-                    const segmentBlobs = [];                     
-                    let failedSegments = 0;                      
+    <!-- Single mode -->
+    <div id="singlePanel">
+      <div class="input-row">
+        <input type="url" id="urlInput" placeholder="https://example.com/playlist.m3u8">
+        <input type="text" id="nameInput" placeholder="video name (optional)" style="max-width:220px">
+        <button class="btn btn-add" id="addOneBtn">＋ Add</button>
+      </div>
+      <div style="color:var(--muted); font-size:0.78rem; margin-top:6px; font-family:'IBM Plex Mono',monospace;">
+        Or paste combo: <code style="color:var(--accent)">https://…/playlist.m3u8-title=My Video Name</code> then press Enter
+      </div>
+      <div class="input-row" style="margin-top:8px;">
+        <input type="text" id="comboInput" placeholder="https://…/playlist.m3u8-title=Video Title (press Enter)">
+      </div>
+    </div>
 
-                    for (let i = 0; i < segUrls.length; i++) {                         
-                        if (activeController.signal.aborted) throw new Error('cancelled');                          
-                        
-                        // retry logic for failed segments                         
-                        let blob = null;                         
-                        let retries = 3;                         
-                        while (retries > 0 && !blob) {                             
-                            try {                                 
-                                statusEl.textContent = `📦 downloading segment ${i + 1}/${totalSegments} (${Math.round((i/totalSegments)*100)}%)`;                                 
-                                blob = await fetchWithTimeout(segUrls[i], {                                     
-                                    signal: activeController.signal                                 
-                                }, 10000) // 10 second timeout per segment                                 
-                                    .then(r => {                                         
-                                        if (!r.ok) throw new Error(`HTTP ${r.status}`);                                         
-                                        return r.blob();                                     
-                                    });                             
-                            } catch (err) {                                 
-                                retries--;                                 
-                                if (retries === 0) {                                     
-                                    failedSegments++;                                     
-                                    console.warn(`Failed to download segment ${i + 1} after 3 retries`);                                     
-                                    // Use empty blob as placeholder                                     
-                                    blob = new Blob([], { type: 'video/mp4' });                                 
-                                } else {                                     
-                                    // exponential backoff                                     
-                                    await new Promise(r => setTimeout(r, 1000 * (4 - retries)));                                 
-                                }                             
-                            }                         
-                        }                          
-                        
-                        segmentBlobs[i] = blob;                         
-                        downloadedCounter.textContent = i + 1;                         
-                        progressFill.style.width = `${((i + 1) / totalSegments) * 100}%`;                          
-                        
-                        // adaptive delay to prevent overwhelming server                         
-                        if (i % 10 === 0) {                             
-                            await new Promise(r => setTimeout(r, 50));                         
-                        }                     
-                    }                      
+    <!-- Bulk mode -->
+    <div id="bulkPanel" class="hidden">
+      <div class="note">
+        One line = one video.<br>
+        Format: <code>URL</code> or <code>URL-title=My Name</code> or <code>URL | My Name</code>
+      </div>
+      <textarea id="bulkInput" placeholder="https://cdn.example.com/ep1/playlist.m3u8-title=Episode 1&#10;https://cdn.example.com/ep2/playlist.m3u8-title=Episode 2&#10;https://cdn.example.com/ep3/playlist.m3u8 | Episode 3"></textarea>
+      <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+        <button class="btn btn-add" id="addBulkBtn">＋ Add All to Queue</button>
+      </div>
+    </div>
+  </div>
 
-                    if (failedSegments > 0) {                         
-                        statusEl.innerHTML = `⚠️ <strong>${item.filename}</strong>: ${failedSegments} segments failed, but continuing...`;                     
-                    }                      
+  <!-- Queue card -->
+  <div class="card" id="queueCard" style="display:none">
+    <div class="queue-header">
+      <div class="card-title" style="margin-bottom:0">Queue <span id="queueCountBadge" style="color:var(--accent); margin-left:6px">0</span></div>
+      <button class="btn btn-sm" id="clearQueueBtn" style="background:rgba(255,68,68,0.1);color:var(--red);border:1px solid rgba(255,68,68,0.25)">✕ Clear all</button>
+    </div>
+    <div class="queue-list" id="queueList"></div>
+  </div>
 
-                    // auto merge & download                     
-                    const combinedBlob = new Blob(segmentBlobs, { type: 'video/mp4' });                     
-                    const url = URL.createObjectURL(combinedBlob);                     
-                    const a = document.createElement('a');                     
-                    a.href = url;                     
-                    a.download = item.filename;                     
-                    document.body.appendChild(a);                     
-                    a.click();                     
-                    document.body.removeChild(a);                     
-                    URL.revokeObjectURL(url);                      
+  <!-- Action card -->
+  <div class="card">
+    <div class="note" id="browserNote">
+      ⚠️ Browsers block multiple auto-downloads. Use <strong>ZIP Bundle</strong> to download all videos in one file, or use <strong>Sequential</strong> mode and accept the browser permission prompt when asked.
+    </div>
 
-                    statusEl.innerHTML = `✅ <strong>${item.filename}</strong> downloaded!${failedSegments > 0 ? ` (${failedSegments} segments skipped)` : ''}`;                     
-                    return true;                  
+    <div class="action-row">
+      <button class="btn btn-start" id="startSeqBtn" disabled>▶ Sequential download</button>
+      <button class="btn btn-zip" id="startZipBtn" disabled>📦 Download as ZIP</button>
+      <button class="btn btn-stop hidden" id="stopBtn">⏹ Stop</button>
+      <div style="flex:1"></div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Done</div><div class="stat-value" id="statDone">0</div></div>
+        <div class="stat"><div class="stat-label">Queued</div><div class="stat-value" id="statQueue">0</div></div>
+        <div class="stat"><div class="stat-label">Failed</div><div class="stat-value" id="statFailed" style="color:var(--red)">0</div></div>
+      </div>
+    </div>
+  </div>
 
-                } catch (error) {                     
-                    if (error.name !== 'AbortError') {                         
-                        statusEl.innerHTML = `❌ <strong>${item.filename}</strong>: ${error.message}`;                         
-                        console.error('Download error:', error);                     
-                    }                     
-                    return false;                 
-                }             
-            }             
+  <!-- Status -->
+  <div class="status-bar" id="statusBar">⚡ Ready — add URLs and start</div>
 
-            // update stats             
-            function updateStats() {                 
-                remainingCount.textContent = downloadQueue.length;                 
-                totalVideos.textContent = completedCountValue + downloadQueue.length;             
-            }             
+  <!-- Download panel (ready items) -->
+  <div class="download-panel hidden" id="dlPanel">
+    <h3>✅ Completed — click to save</h3>
+    <div id="dlList"></div>
+    <div style="margin-top:14px; display:flex; gap:10px; align-items:center;">
+      <button class="btn btn-zip" id="dlAllZipBtn">📦 Download all as ZIP</button>
+      <span style="font-size:0.78rem; color:var(--muted); font-family:'IBM Plex Mono',monospace;" id="dlZipStatus"></span>
+    </div>
+  </div>
 
-            // main batch process             
-            async function startBatch() {                 
-                if (isProcessing) {                     
-                    activeController?.abort();                     
-                    return;                 
-                }                  
+  <div class="footer">m3u8 downloader · runs entirely in your browser · no server uploads</div>
+</div>
 
-                isProcessing = true;                 
-                progressArea.style.display = 'block';                 
-                startBtn.innerHTML = '⏹️ stop batch';                 
-                statusEl.textContent = '🚀 starting batch download...';                  
-                
-                while (downloadQueue.length > 0) {                      
-                    updateQueueUI();                     
-                    updateStats();                      
+<script>
+(function () {
+  // ── DOM
+  const urlInput       = document.getElementById('urlInput');
+  const nameInput      = document.getElementById('nameInput');
+  const comboInput     = document.getElementById('comboInput');
+  const addOneBtn      = document.getElementById('addOneBtn');
+  const bulkInput      = document.getElementById('bulkInput');
+  const addBulkBtn     = document.getElementById('addBulkBtn');
+  const modeOne        = document.getElementById('modeOne');
+  const modeBulk       = document.getElementById('modeBulk');
+  const singlePanel    = document.getElementById('singlePanel');
+  const bulkPanel      = document.getElementById('bulkPanel');
+  const queueCard      = document.getElementById('queueCard');
+  const queueList      = document.getElementById('queueList');
+  const queueCountBadge= document.getElementById('queueCountBadge');
+  const clearQueueBtn  = document.getElementById('clearQueueBtn');
+  const startSeqBtn    = document.getElementById('startSeqBtn');
+  const startZipBtn    = document.getElementById('startZipBtn');
+  const stopBtn        = document.getElementById('stopBtn');
+  const statusBar      = document.getElementById('statusBar');
+  const statDone       = document.getElementById('statDone');
+  const statQueue      = document.getElementById('statQueue');
+  const statFailed     = document.getElementById('statFailed');
+  const dlPanel        = document.getElementById('dlPanel');
+  const dlList         = document.getElementById('dlList');
+  const dlAllZipBtn    = document.getElementById('dlAllZipBtn');
+  const dlZipStatus    = document.getElementById('dlZipStatus');
 
-                    const currentItem = downloadQueue[0]; // always take first item                     
-                    const success = await downloadVideo(currentItem, 0);                      
+  // ── State
+  let queue = [];            // {id, url, name, status, progress, blob}
+  let isRunning = false;
+  let stopRequested = false;
+  let abortCtrl = null;
+  let doneCount = 0, failCount = 0;
+  let readyBlobs = [];       // {name, blob}
 
-                    if (!success || activeController?.signal.aborted) break;                      
+  // ── Mode toggle
+  modeOne.addEventListener('click', () => {
+    modeOne.classList.add('active'); modeBulk.classList.remove('active');
+    singlePanel.classList.remove('hidden'); bulkPanel.classList.add('hidden');
+  });
+  modeBulk.addEventListener('click', () => {
+    modeBulk.classList.add('active'); modeOne.classList.remove('active');
+    bulkPanel.classList.remove('hidden'); singlePanel.classList.add('hidden');
+  });
 
-                    // remove completed item from queue                     
-                    downloadQueue.shift();                      
-                    completedCountValue++;                     
-                    completedCount.textContent = completedCountValue;                      
+  // ── Parse a raw line into {url, name}
+  function parseLine(raw) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) return null;
 
-                    updateQueueUI();                     
-                    updateStats();                      
+    let url = line, name = '';
 
-                    // small delay between videos                     
-                    await new Promise(r => setTimeout(r, 500));                 
-                }                  
+    // format: URL | Name
+    if (line.includes(' | ')) {
+      const idx = line.indexOf(' | ');
+      url = line.slice(0, idx).trim();
+      name = line.slice(idx + 3).trim();
+    }
+    // format: URL-title=Name
+    else if (line.includes('-title=')) {
+      const idx = line.indexOf('-title=');
+      url = line.slice(0, idx).trim();
+      name = line.slice(idx + 7).trim();
+    }
 
-                // cleanup                 
-                isProcessing = false;                 
-                startBtn.innerHTML = '▶ start batch';                  
-                
-                if (downloadQueue.length === 0) {                     
-                    statusEl.textContent = '✅ batch complete! all videos downloaded';                 
-                } else {                     
-                    statusEl.textContent = '⏹️ batch stopped';                 
-                }                  
+    if (!url.startsWith('http')) return null;
+    return { url, name };
+  }
 
-                updateQueueUI();             
-            }              
+  function ensureMp4(n) {
+    n = (n || '').trim();
+    if (!n) return null;
+    return /\.mp4$/i.test(n) ? n : n + '.mp4';
+  }
 
-            // event listeners             
-            addBtn.addEventListener('click', addToQueue);             
-            
-            m3u8Input.addEventListener('keypress', (e) => {                 
-                if (e.key === 'Enter') addToQueue();             
-            });              
-            
-            // linkTitleInput enter handler
-            linkTitleInput.addEventListener('keydown', (e) => {                 
-                if (e.key === 'Enter') {                     
-                    const value = linkTitleInput.value.trim();                     
-                    if (value) {                         
-                        const [urlPart, titlePart] = value.split('-title=').map(s => s.trim());                         
-                        m3u8Input.value = urlPart || '';                         
-                        titleInput.value = titlePart || '';                         
-                        linkTitleInput.value = '';                         
-                        addToQueue();                     
-                    }                 
-                }             
-            });              
-            
-            startBtn.addEventListener('click', startBatch);              
+  function autoName(url, index) {
+    try {
+      const p = new URL(url).pathname;
+      const seg = p.split('/').filter(Boolean);
+      // try parent folder name as it's often more descriptive
+      const base = seg[seg.length - 2] || seg[seg.length - 1] || `video_${index + 1}`;
+      return base.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.m3u8$/i, '') + '.mp4';
+    } catch { return `video_${index + 1}.mp4`; }
+  }
 
-            // drag & drop support             
-            document.addEventListener('dragover', e => {                 
-                e.preventDefault();                 
-                e.currentTarget.style.background = '#2563eb20';             
-            });              
+  function makeId() { return Math.random().toString(36).slice(2); }
 
-            document.addEventListener('dragleave', e => {                 
-                e.currentTarget.style.background = '';             
-            });              
+  function addItems(items) {
+    let added = 0;
+    items.forEach((it, i) => {
+      if (!it || !it.url) return;
+      const nm = ensureMp4(it.name) || autoName(it.url, queue.length + i);
+      queue.push({ id: makeId(), url: it.url, name: nm, status: 'pending', progress: 0, blob: null });
+      added++;
+    });
+    if (added) renderQueue();
+    return added;
+  }
 
-            document.addEventListener('drop', e => {                 
-                e.preventDefault();                 
-                e.currentTarget.style.background = '';                 
-                const urls = Array.from(e.dataTransfer.files)                     
-                    .filter(f => f.name.endsWith('.m3u8') || f.type.includes('m3u8'))                     
-                    .map(f => URL.createObjectURL(f));                  
-                
-                urls.forEach(url => {                     
-                    downloadQueue.push({ url, filename: generateFilename(url, downloadQueue.length) });                 
-                });                 
-                updateQueueUI();             
-            });             
+  // ── Single add
+  addOneBtn.addEventListener('click', addSingle);
+  urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') addSingle(); });
 
-            // Initialize stats
-            completedCount.textContent = '0';
-            remainingCount.textContent = '0';
-            totalVideos.textContent = '0';
-        })();     
-    </script> 
-</body>  
+  function addSingle() {
+    const url = urlInput.value.trim();
+    const name = nameInput.value.trim();
+    if (!url) { setStatus('❌ Enter a URL first', 'error'); return; }
+    addItems([{ url, name }]);
+    urlInput.value = ''; nameInput.value = '';
+    setStatus(`➕ Added to queue`, '');
+  }
+
+  // Combo input (URL-title=Name)
+  comboInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const parsed = parseLine(comboInput.value.trim());
+      if (!parsed) { setStatus('❌ Could not parse combo input', 'error'); return; }
+      addItems([parsed]);
+      comboInput.value = '';
+      setStatus(`➕ Added "${parsed.name || parsed.url.slice(-30)}"`, '');
+    }
+  });
+
+  // Bulk add
+  addBulkBtn.addEventListener('click', () => {
+    const lines = bulkInput.value.split('\n');
+    const items = lines.map(parseLine).filter(Boolean);
+    if (!items.length) { setStatus('❌ No valid URLs found in bulk input', 'error'); return; }
+    const n = addItems(items);
+    bulkInput.value = '';
+    setStatus(`➕ Added ${n} video(s) to queue`, '');
+  });
+
+  // Clear queue
+  clearQueueBtn.addEventListener('click', () => {
+    if (isRunning) return;
+    queue = [];
+    renderQueue();
+    setStatus('🗑️ Queue cleared', '');
+  });
+
+  // ── Render queue
+  function renderQueue() {
+    queueCountBadge.textContent = queue.length;
+    statQueue.textContent = queue.filter(i => i.status === 'pending').length;
+    queueCard.style.display = queue.length ? 'block' : 'none';
+
+    const canStart = !isRunning && queue.some(i => i.status === 'pending');
+    startSeqBtn.disabled = !canStart;
+    startZipBtn.disabled = !canStart;
+
+    queueList.innerHTML = '';
+    queue.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = `queue-item status-${item.status}`;
+      div.id = `qi-${item.id}`;
+
+      const badgeMap = {
+        pending: ['pending', 'Wait'],
+        active:  ['active', 'Downloading…'],
+        done:    ['done', '✓ Done'],
+        ready:   ['ready', '✓ Ready'],
+        error:   ['error', '✗ Failed'],
+      };
+      const [bc, bl] = badgeMap[item.status] || ['pending', 'Wait'];
+
+      div.innerHTML = `
+        <span class="item-num">${idx + 1}</span>
+        <span class="item-name" title="${item.name}">${item.name}</span>
+        <span class="item-progress">${item.status === 'active' ? item.progress + '%' : ''}</span>
+        <span class="item-badge badge-${bc}">${bl}</span>
+        ${(!isRunning && item.status === 'pending') ? `<button class="btn btn-sm" style="background:rgba(255,68,68,0.1);color:var(--red);border:1px solid rgba(255,68,68,0.2);padding:4px 9px;font-size:0.72rem;" onclick="window._rmItem('${item.id}')">✕</button>` : ''}
+        ${item.status === 'active' ? `<div class="item-bar-wrap" style="position:absolute;bottom:0;left:0;right:0"><div class="item-bar" style="width:${item.progress}%"></div></div>` : ''}
+      `;
+      div.style.position = 'relative';
+      queueList.appendChild(div);
+    });
+  }
+
+  window._rmItem = (id) => {
+    if (isRunning) return;
+    queue = queue.filter(i => i.id !== id);
+    renderQueue();
+  };
+
+  // ── Status bar helper
+  function setStatus(msg, type = '') {
+    statusBar.textContent = msg;
+    statusBar.className = 'status-bar' + (type ? ' ' + type : '');
+  }
+
+  // ── Update single queue item UI (fast path)
+  function updateItem(item) {
+    const el = document.getElementById(`qi-${item.id}`);
+    if (!el) { renderQueue(); return; }
+    el.className = `queue-item status-${item.status}`;
+    const prog = el.querySelector('.item-progress');
+    const badge = el.querySelector('.item-badge');
+    if (prog) prog.textContent = item.status === 'active' ? item.progress + '%' : '';
+    const badgeMap = {
+      pending: ['pending', 'Wait'],
+      active:  ['active', 'Downloading…'],
+      done:    ['done', '✓ Done'],
+      ready:   ['ready', '✓ Ready'],
+      error:   ['error', '✗ Failed'],
+    };
+    const [bc, bl] = badgeMap[item.status] || ['pending', 'Wait'];
+    if (badge) { badge.className = `item-badge badge-${bc}`; badge.textContent = bl; }
+
+    // update progress bar if exists
+    let bar = el.querySelector('.item-bar');
+    if (item.status === 'active') {
+      if (!bar) {
+        const wrap = document.createElement('div');
+        wrap.className = 'item-bar-wrap';
+        wrap.style.cssText = 'position:absolute;bottom:0;left:0;right:0';
+        wrap.innerHTML = `<div class="item-bar" style="width:${item.progress}%"></div>`;
+        el.style.position = 'relative';
+        el.appendChild(wrap);
+      } else {
+        bar.style.width = item.progress + '%';
+      }
+    } else {
+      const wrap = el.querySelector('.item-bar-wrap');
+      if (wrap) wrap.remove();
+    }
+  }
+
+  // ── Fetch helpers
+  async function fetchTimeout(url, opts = {}, ms = 45000) {
+    const ac = new AbortController();
+    // Chain with outer abort signal if provided
+    if (opts.signal) {
+      opts.signal.addEventListener('abort', () => ac.abort(), { once: true });
+    }
+    const tid = setTimeout(() => ac.abort(), ms);
+    try {
+      const r = await fetch(url, { ...opts, signal: ac.signal });
+      clearTimeout(tid);
+      return r;
+    } catch (e) { clearTimeout(tid); throw e; }
+  }
+
+  // ── Fixed master playlist parser (handles RESOLUTION= inside BANDWIDTH= lines)
+  function parseMaster(text, base) {
+    const lines = text.split(/\r?\n/);
+    const vars = [];
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i].trim();
+      if (!ln.startsWith('#EXT-X-STREAM-INF')) continue;
+      // Use regex to extract attributes safely (avoids splitting on commas inside values)
+      const attrs = {};
+      const attrStr = ln.replace(/^#EXT-X-STREAM-INF:/, '');
+      attrStr.replace(/([A-Z0-9_-]+)=("([^"]*)"|([^,]*))/g, (_, k, _v, quoted, plain) => {
+        attrs[k] = (quoted !== undefined ? quoted : plain).trim();
+      });
+      const next = lines[i + 1]?.trim();
+      if (next && !next.startsWith('#')) {
+        try {
+          vars.push({
+            url: new URL(next, base).href,
+            bw: parseInt(attrs['BANDWIDTH']) || 0,
+            res: attrs['RESOLUTION'] || '?'
+          });
+        } catch {}
+      }
+    }
+    return vars;
+  }
+
+  function parseSegments(text, base) {
+    const segs = [];
+    text.split(/\r?\n/).forEach(ln => {
+      ln = ln.trim();
+      if (!ln || ln.startsWith('#')) return;
+      try {
+        segs.push(new URL(ln, base).href);
+      } catch {}
+    });
+    return segs;
+  }
+
+  // ── Fetch a single segment with retries
+  async function fetchSegment(url, signal, retries = 3) {
+    let lastErr;
+    for (let attempt = 0; attempt < retries; attempt++) {
+      if (signal.aborted) throw new Error('cancelled');
+      try {
+        const r = await fetchTimeout(url, { signal }, 30000);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return await r.arrayBuffer();
+      } catch (e) {
+        if (e.message === 'cancelled' || signal.aborted) throw new Error('cancelled');
+        lastErr = e;
+        if (attempt < retries - 1) {
+          await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
+        }
+      }
+    }
+    return null; // failed after retries — return null (counted as failed segment)
+  }
+
+  // ── Core download — parallel segment fetching, non-blocking merge
+  async function downloadOne(item, onProgress) {
+    abortCtrl = new AbortController();
+    const signal = abortCtrl.signal;
+    const CONCURRENCY = 6; // parallel segment downloads
+
+    // 1. Fetch manifest
+    onProgress(0, 'Fetching manifest…');
+    let manifestText = await fetchTimeout(item.url, { signal }, 30000).then(r => {
+      if (!r.ok) throw new Error(`Manifest HTTP ${r.status}`);
+      return r.text();
+    });
+
+    let playlistUrl = item.url;
+    let playlistText = manifestText;
+
+    // 2. Master playlist → pick best variant
+    if (manifestText.includes('#EXT-X-STREAM-INF')) {
+      const variants = parseMaster(manifestText, item.url);
+      if (variants.length) {
+        const best = variants.reduce((a, b) => b.bw > a.bw ? b : a);
+        onProgress(0, `Best quality: ${best.res}`);
+        playlistText = await fetchTimeout(best.url, { signal }, 30000).then(r => r.text());
+        playlistUrl = best.url;
+      }
+    }
+
+    // 3. Parse segments
+    const segs = parseSegments(playlistText, playlistUrl);
+    if (!segs.length) throw new Error('No segments found in playlist');
+
+    // 4. Download segments in parallel (CONCURRENCY at a time)
+    const blobs = new Array(segs.length).fill(null);
+    let completed = 0;
+    let failed = 0;
+
+    // Process in batches to keep concurrency bounded
+    for (let batchStart = 0; batchStart < segs.length; batchStart += CONCURRENCY) {
+      if (signal.aborted) throw new Error('cancelled');
+      const batchEnd = Math.min(batchStart + CONCURRENCY, segs.length);
+      const batch = segs.slice(batchStart, batchEnd).map((url, j) =>
+        fetchSegment(url, signal).then(buf => {
+          blobs[batchStart + j] = buf || new ArrayBuffer(0);
+          if (!buf) failed++;
+          completed++;
+          const pct = Math.round((completed / segs.length) * 100);
+          onProgress(pct, `Segment ${completed}/${segs.length} (×${CONCURRENCY} parallel)`);
+        })
+      );
+      await Promise.all(batch);
+      // Yield to UI every batch so browser stays responsive
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    // 5. Non-blocking merge using chunked writes
+    onProgress(100, failed ? `Merging… (${failed} segments missing)` : 'Merging…');
+    await new Promise(r => setTimeout(r, 0)); // yield before heavy work
+
+    const totalSize = blobs.reduce((s, b) => s + (b ? b.byteLength : 0), 0);
+    const merged = new Uint8Array(totalSize);
+    let offset = 0;
+    for (let i = 0; i < blobs.length; i++) {
+      if (blobs[i]) {
+        merged.set(new Uint8Array(blobs[i]), offset);
+        offset += blobs[i].byteLength;
+        blobs[i] = null; // free memory as we go
+      }
+      // Yield every 50 segments during merge to avoid UI freeze
+      if (i % 50 === 0) await new Promise(r => setTimeout(r, 0));
+    }
+
+    return { data: merged, failed };
+  }
+
+  // ── Trigger browser download
+  function triggerDownload(u8, filename) {
+    const blob = new Blob([u8], { type: 'video/mp4' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  // ── Sequential mode
+  startSeqBtn.addEventListener('click', startSequential);
+
+  async function startSequential() {
+    if (isRunning) return;
+    isRunning = true; stopRequested = false;
+    startSeqBtn.disabled = true; startZipBtn.disabled = true;
+    stopBtn.classList.remove('hidden');
+    doneCount = 0; failCount = 0;
+    readyBlobs = [];
+    dlPanel.classList.add('hidden');
+    dlList.innerHTML = '';
+
+    const pending = queue.filter(i => i.status === 'pending');
+    setStatus(`🚀 Starting sequential download of ${pending.length} video(s)…`);
+
+    for (const item of pending) {
+      if (stopRequested) break;
+
+      item.status = 'active'; item.progress = 0;
+      updateItem(item);
+      setStatus(`📥 Downloading: ${item.name}`);
+
+      try {
+        const { data, failed } = await downloadOne(item, (pct, msg) => {
+          item.progress = pct;
+          updateItem(item);
+          setStatus(`📦 ${item.name} — ${msg}`);
+          statQueue.textContent = queue.filter(i => i.status === 'pending').length;
+        });
+
+        item.status = 'done'; item.blob = null;
+        doneCount++;
+        statDone.textContent = doneCount;
+        updateItem(item);
+
+        // Trigger download immediately
+        triggerDownload(data, item.name);
+
+        // Add to ready panel as backup
+        readyBlobs.push({ name: item.name, data });
+        addToDlPanel(item.name, data);
+
+        setStatus(`✅ Saved: ${item.name}${failed ? ` (${failed} segs skipped)` : ''}`, 'success');
+
+        // Wait a second between files so browser doesn't block
+        await new Promise(r => setTimeout(r, 1200));
+
+      } catch (e) {
+        if (e.message === 'cancelled') { item.status = 'pending'; updateItem(item); break; }
+        item.status = 'error'; failCount++;
+        statFailed.textContent = failCount;
+        updateItem(item);
+        setStatus(`❌ Failed: ${item.name} — ${e.message}`, 'error');
+        await new Promise(r => setTimeout(r, 600));
+      }
+    }
+
+    isRunning = false;
+    stopBtn.classList.add('hidden');
+    renderQueue();
+
+    if (readyBlobs.length) {
+      dlPanel.classList.remove('hidden');
+      setStatus(`✅ Done! ${doneCount} downloaded, ${failCount} failed. Click links below if any didn't save.`, doneCount ? 'success' : 'error');
+    } else {
+      setStatus(stopRequested ? '⏹ Stopped' : `Done — ${doneCount} ok, ${failCount} failed`, failCount ? 'error' : 'success');
+    }
+  }
+
+  // ── ZIP mode
+  startZipBtn.addEventListener('click', startZip);
+
+  async function startZip() {
+    if (isRunning) return;
+    isRunning = true; stopRequested = false;
+    startSeqBtn.disabled = true; startZipBtn.disabled = true;
+    stopBtn.classList.remove('hidden');
+    doneCount = 0; failCount = 0;
+
+    const pending = queue.filter(i => i.status === 'pending');
+    setStatus(`🚀 Downloading ${pending.length} video(s) for ZIP…`);
+
+    const zip = new JSZip();
+
+    for (const item of pending) {
+      if (stopRequested) break;
+      item.status = 'active'; item.progress = 0;
+      updateItem(item);
+
+      try {
+        const { data, failed } = await downloadOne(item, (pct, msg) => {
+          item.progress = pct;
+          updateItem(item);
+          setStatus(`📦 ${item.name} — ${msg} (${doneCount + 1}/${pending.length})`);
+        });
+
+        zip.file(item.name, data);
+        item.status = 'done'; doneCount++;
+        statDone.textContent = doneCount;
+        updateItem(item);
+        setStatus(`✅ Added to ZIP: ${item.name} (${doneCount}/${pending.length})`, 'success');
+
+      } catch (e) {
+        if (e.message === 'cancelled') { item.status = 'pending'; updateItem(item); break; }
+        item.status = 'error'; failCount++;
+        statFailed.textContent = failCount;
+        updateItem(item);
+        setStatus(`❌ Skipped: ${item.name}`, 'error');
+      }
+    }
+
+    if (doneCount > 0) {
+      setStatus('📦 Generating ZIP file… please wait', '');
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }, meta => {
+        setStatus(`📦 Compressing ZIP: ${meta.percent.toFixed(0)}%`);
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `videos_${Date.now()}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 8000);
+      setStatus(`✅ ZIP downloaded! ${doneCount} videos, ${failCount} failed.`, 'success');
+    } else {
+      setStatus('⏹ Stopped — no ZIP generated', 'warn');
+    }
+
+    isRunning = false;
+    stopBtn.classList.add('hidden');
+    renderQueue();
+  }
+
+  // ── Stop
+  stopBtn.addEventListener('click', () => {
+    stopRequested = true;
+    abortCtrl?.abort();
+    setStatus('⏹ Stopping after current video…', 'warn');
+  });
+
+  // ── Download panel (backup manual links)
+  function addToDlPanel(name, data) {
+    const blob = new Blob([data], { type: 'video/mp4' });
+    const url = URL.createObjectURL(blob);
+
+    const div = document.createElement('div');
+    div.className = 'dl-item';
+    div.innerHTML = `
+      <span class="dl-name" title="${name}">${name}</span>
+      <a href="${url}" download="${name}" class="btn btn-sm" style="background:rgba(0,232,122,0.12);color:var(--green);border:1px solid rgba(0,232,122,0.3);text-decoration:none;">
+        ⬇ Save
+      </a>
+    `;
+    dlList.appendChild(div);
+    dlPanel.classList.remove('hidden');
+  }
+
+  // ZIP from ready panel
+  dlAllZipBtn.addEventListener('click', async () => {
+    if (!readyBlobs.length) return;
+    dlZipStatus.textContent = 'Building ZIP…';
+    const zip = new JSZip();
+    readyBlobs.forEach(b => zip.file(b.name, b.data));
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `videos_${Date.now()}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    dlZipStatus.textContent = '✓ ZIP saved!';
+    setTimeout(() => dlZipStatus.textContent = '', 3000);
+  });
+
+  // ── Initial render
+  renderQueue();
+})();
+</script>
+</body>
 </html>
